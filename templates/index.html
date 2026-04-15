@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lead Ledger</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero panel">
+        <div>
+          <p class="eyebrow">Lead Management App</p>
+          <h1>Lead Ledger</h1>
+          <p class="hero-copy">
+            A browser-based lead tracker seeded from your Excel workbook and designed to push every change back into Google Sheets.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="new-lead-btn" class="button button-primary" type="button">New Lead</button>
+          <button id="sync-now-btn" class="button button-secondary" type="button">Sync Now</button>
+        </div>
+      </header>
+
+      <section id="stats-grid" class="stats-grid"></section>
+
+      <main class="dashboard-grid">
+        <section class="panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Live Register</p>
+              <h2>Leads</h2>
+            </div>
+            <div class="toolbar">
+              <label class="toolbar-field">
+                <span>Search</span>
+                <input id="search-input" type="search" placeholder="Search company, contact, phone, city">
+              </label>
+              <label class="toolbar-field">
+                <span>Status</span>
+                <select id="status-filter"></select>
+              </label>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="lead-table">
+              <thead>
+                <tr>
+                  <th>Lead</th>
+                  <th>Location</th>
+                  <th>Product</th>
+                  <th>Status</th>
+                  <th>Value</th>
+                  <th>Dates</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="lead-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="panel">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow">Google Sheets Bridge</p>
+                <h2>Sync Settings</h2>
+              </div>
+              <span id="sync-pill" class="sync-pill">Not Connected</span>
+            </div>
+
+            <form id="sync-form" class="stack-form">
+              <label>
+                <span>Apps Script URL</span>
+                <input name="script_url" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+              </label>
+              <label>
+                <span>Spreadsheet ID</span>
+                <input name="spreadsheet_id" type="text" placeholder="Google Sheet ID">
+              </label>
+              <label>
+                <span>Sheet Name</span>
+                <input name="sheet_name" type="text" placeholder="Leads">
+              </label>
+              <label>
+                <span>Shared Secret</span>
+                <input name="shared_secret" type="password" placeholder="Optional secret">
+              </label>
+              <div class="button-row">
+                <button class="button button-primary" type="submit">Save Sync Settings</button>
+              </div>
+            </form>
+
+            <p class="panel-note">
+              Once connected, every create, edit, and delete in the browser sends the latest lead snapshot to Google Sheets.
+            </p>
+          </section>
+
+          <section class="panel">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow">Workbook Blueprint</p>
+                <h2>Imported Format</h2>
+              </div>
+            </div>
+            <div class="workbook-meta">
+              <p><strong>Source:</strong> <span id="workbook-source" class="mono"></span></p>
+              <p><strong>Sheet:</strong> <span id="workbook-sheet"></span></p>
+              <p><strong>Freeze Panes:</strong> <span id="workbook-freeze"></span></p>
+            </div>
+            <div id="header-chip-grid" class="chip-grid"></div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <div id="lead-modal" class="modal" hidden>
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card panel">
+        <div class="section-head compact">
+          <div>
+            <p id="modal-eyebrow" class="eyebrow">Lead Editor</p>
+            <h2 id="modal-title">New Lead</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-modal aria-label="Close">×</button>
+        </div>
+
+        <form id="lead-form" class="lead-form">
+          <input name="row_id" type="hidden">
+          <div id="lead-id-preview" class="lead-id-preview">Lead ID will be generated automatically when you save.</div>
+
+          <div class="form-grid">
+            <label>
+              <span>Company Name</span>
+              <input name="company_name" type="text">
+            </label>
+            <label>
+              <span>Contact Person</span>
+              <input name="contact_person" type="text">
+            </label>
+            <label>
+              <span>Phone</span>
+              <input name="phone" type="text">
+            </label>
+            <label>
+              <span>Email</span>
+              <input name="email" type="email">
+            </label>
+            <label>
+              <span>City / Location</span>
+              <input name="city_location" type="text">
+            </label>
+            <label>
+              <span>Industry</span>
+              <input name="industry" type="text">
+            </label>
+            <label>
+              <span>Product Interest</span>
+              <input name="product_interest" type="text">
+            </label>
+            <label>
+              <span>Lead Source</span>
+              <input name="lead_source" type="text">
+            </label>
+            <label>
+              <span>Lead Status</span>
+              <select name="lead_status" id="lead-status-select"></select>
+            </label>
+            <label>
+              <span>Estimated Value (₹)</span>
+              <input name="estimated_value" type="number" step="0.01" min="0">
+            </label>
+            <label>
+              <span>Last Contact</span>
+              <input name="last_contact" type="date">
+            </label>
+            <label>
+              <span>Follow-up Date</span>
+              <input name="follow_up_date" type="date">
+            </label>
+            <label class="full-width">
+              <span>Notes</span>
+              <textarea name="notes" rows="4"></textarea>
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="cancel-btn" class="button button-muted" type="button">Cancel</button>
+            <button class="button button-primary" type="submit">Save Lead</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script id="app-state" type="application/json">{{ app_state|tojson }}</script>
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </body>
+</html>
