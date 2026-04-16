@@ -364,6 +364,30 @@
         <div id="pipeline-detail" class="stack" style="gap:8px;font-size:.9rem;color:var(--ink-soft);"></div>
       </div>
 
+      <!-- Google Sheets Sync -->
+      <div class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Live Sync</p>
+            <h2>Google Sheets</h2>
+          </div>
+          <span id="sync-pill" style="display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-size:.76rem;font-weight:700;background:rgba(23,19,13,.08);color:var(--ink-soft);">Not synced</span>
+        </div>
+        <div class="stack">
+          <p class="panel-note" style="margin-top:0;">Paste your Google Sheet URL and click Sync to pull the latest data.</p>
+          <label>
+            <span style="font-size:.82rem;font-weight:600;color:var(--ink-soft);">Sheet URL</span>
+            <input id="sheets-url" type="url"
+              value="https://docs.google.com/spreadsheets/d/1BdzM-CBSzBXdWDbkI2BT6MApXdOBwSyfMWBBb_D6yNE/edit"
+              placeholder="https://docs.google.com/spreadsheets/d/…">
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" onclick="syncFromSheets()" id="sync-btn">&#8635; Sync Now</button>
+          </div>
+          <div id="sync-log" style="font-size:.8rem;color:var(--ink-soft);min-height:18px;line-height:1.5;"></div>
+        </div>
+      </div>
+
       <!-- Import / Export -->
       <div class="panel">
         <div class="section-head">
@@ -461,8 +485,12 @@
    ════════════════════════════════════════════════════════════════ */
 
 const STORAGE_KEY  = 'rk_leads_v1';
+const SHEET_ID     = '1BdzM-CBSzBXdWDbkI2BT6MApXdOBwSyfMWBBb_D6yNE';
 const STATUS_LIST  = ['New','Contacted','Quoted','Negotiation','Won','Lost'];
 const STATUS_CLASS = { New:'s-new', Contacted:'s-contacted', Quoted:'s-quoted', Negotiation:'s-negotiation', Won:'s-won', Lost:'s-lost' };
+
+/* ── Seed data from Google Sheets (loaded on first visit) ────── */
+const SEED_LEADS = [{"id":"RK-001","orig_id":"LD001","company_name":"Haldia Petrochemical","contact_person":"Subrata Kumar","phone":"9733942046","email":"subratakumar.bera@hpl.co.in","city_location":"Haldia","industry":"B2B","product_interest":"40X10 ft Storage Cabin","lead_source":"","lead_status":"Quoted","estimated_value":470000,"last_contact":"2026-04-13","follow_up_date":"","notes":"Vendor Registration Done","created_at":"2026-04-16T00:00:00"},{"id":"RK-002","orig_id":"LD002","company_name":"Avishek","contact_person":"Avishek","phone":"9432988275","email":"","city_location":"Bolpur","industry":"B2C","product_interest":"40X10 House Setup","lead_source":"INDIAMART","lead_status":"Quoted","estimated_value":0,"last_contact":"2026-04-14","follow_up_date":"","notes":"Requested pricing for Bolpur house setup","created_at":"2026-04-16T00:00:00"},{"id":"RK-003","orig_id":"LD003","company_name":"INNOVEL","contact_person":"PARTHA SARATHI","phone":"9775275205","email":"","city_location":"Noapara","industry":"B2B","product_interest":"20X10 Office Setup","lead_source":"","lead_status":"Negotiation","estimated_value":256000,"last_contact":"2026-04-14","follow_up_date":"","notes":"Price includes Transport","created_at":"2026-04-16T00:00:00"},{"id":"RK-004","orig_id":"LD004","company_name":"Mahalaxmi Traders","contact_person":"Rohit Narsaria","phone":"98310 16170","email":"","city_location":"Howrah","industry":"B2B","product_interest":"40x10 Storage Cabin","lead_source":"","lead_status":"Negotiation","estimated_value":230000,"last_contact":"2026-04-10","follow_up_date":"","notes":"10 units proposed","created_at":"2026-04-16T00:00:00"},{"id":"RK-005","orig_id":"LD005","company_name":"Snigdha Chakraborty","contact_person":"Snigdha Chakraborty","phone":"98744 67528","email":"","city_location":"Medinipur","industry":"B2C","product_interest":"20X10 + Villah Setup","lead_source":"","lead_status":"Quoted","estimated_value":250000,"last_contact":"2026-04-10","follow_up_date":"","notes":"Complete Resort Setup, awaiting loan approval","created_at":"2026-04-16T00:00:00"},{"id":"RK-006","orig_id":"LD006","company_name":"NDR WareHousing","contact_person":"Jhon Berlin","phone":"70391 71777","email":"john.berlin@ndram.com","city_location":"Howrah","industry":"B2B","product_interest":"40X10 Office Setup","lead_source":"","lead_status":"Won","estimated_value":510000,"last_contact":"2026-04-14","follow_up_date":"","notes":"Payment waiting","created_at":"2026-04-16T00:00:00"},{"id":"RK-007","orig_id":"LD007","company_name":"Iconic Trading Solutions","contact_person":"Sujoy","phone":"9748993327","email":"","city_location":"Kolkata","industry":"B2B","product_interest":"PUF","lead_source":"","lead_status":"Contacted","estimated_value":0,"last_contact":"2026-04-14","follow_up_date":"","notes":"","created_at":"2026-04-16T00:00:00"},{"id":"RK-008","orig_id":"LD008","company_name":"Soumovo Banerjee","contact_person":"Soumovo Banerjee","phone":"9007315325","email":"","city_location":"Uttarpara","industry":"B2C","product_interest":"20X10 House Setup","lead_source":"","lead_status":"Contacted","estimated_value":235000,"last_contact":"2026-04-05","follow_up_date":"","notes":"Not responding","created_at":"2026-04-16T00:00:00"},{"id":"RK-009","orig_id":"LD009","company_name":"Gaura Prastha Developers","contact_person":"Vedant","phone":"73638 64363","email":"","city_location":"Kolkata","industry":"B2B","product_interest":"10X10 Office Setup","lead_source":"","lead_status":"Quoted","estimated_value":135000,"last_contact":"2026-04-12","follow_up_date":"","notes":"Desicion waiting for Election END","created_at":"2026-04-16T00:00:00"},{"id":"RK-010","orig_id":"LD010","company_name":"Wynco Storage PVT LTD","contact_person":"","phone":"","email":"","city_location":"","industry":"","product_interest":"","lead_source":"","lead_status":"New","estimated_value":0,"last_contact":"","follow_up_date":"","notes":"","created_at":"2026-04-16T00:00:00"}];
 
 /* ── Storage helpers ─────────────────────────────────────────── */
 function getLeads() {
@@ -729,13 +757,174 @@ function toast(msg, kind='ok') {
   _toastTimer = setTimeout(()=>el.setAttribute('hidden',''), 3200);
 }
 
+/* ── Google Sheets Sync ──────────────────────────────────────── */
+const STATUS_MAP_IMPORT = {
+  quotated:'Quoted', quoted:'Quoted', negotiation:'Negotiation',
+  negotiating:'Negotiation', won:'Won', lost:'Lost',
+  new:'New', contacted:'Contacted'
+};
+
+function sheetIdFromUrl(url) {
+  const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return m ? m[1] : null;
+}
+
+function normDate(s) {
+  if (!s) return '';
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (m) {
+    let [,d,mo,y] = m;
+    if (y.length===2) y='20'+y;
+    return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+  }
+  return s.slice(0,10);
+}
+
+function parseSheetCSV(text) {
+  // Robust CSV parser
+  const rows=[], n=text.length; let cur=[], f='', inQ=false;
+  for(let i=0;i<n;i++){
+    const c=text[i];
+    if(c==='"'){ if(inQ&&text[i+1]==='"'){f+='"';i++;}else inQ=!inQ; }
+    else if(c===','&&!inQ){ cur.push(f);f=''; }
+    else if((c==='\n'||c==='\r')&&!inQ){
+      cur.push(f);f='';
+      if(cur.some(x=>x.trim())) rows.push(cur);
+      cur=[];
+      if(c==='\r'&&text[i+1]==='\n') i++;
+    } else f+=c;
+  }
+  if(f||cur.length){ cur.push(f); if(cur.some(x=>x.trim())) rows.push(cur); }
+  if(rows.length<2) return [];
+
+  const hdr = rows[0].map(h=>h.toLowerCase().trim());
+  const col = name => hdr.findIndex(h=>h.includes(name));
+  const C = {
+    id: col('lead id'), company: col('company'),
+    contact: col('contact'), phone: col('phone'),
+    email: col('email'), city: col('city'),
+    industry: col('industry'), product: col('product'),
+    source: col('source'), status: col('status'),
+    value: col('value'), last: col('last'),
+    followup: col('follow'), notes: col('notes')
+  };
+
+  const leads=[], existing=getLeads();
+  let counter = existing.length + 1;
+
+  for(const row of rows.slice(1)){
+    const g = i => (i>=0&&i<row.length ? row[i].trim() : '');
+    const rawId = g(C.id);
+    if(!rawId || rawId.toLowerCase()==='summary') break;
+    if(!row.slice(0,10).some(c=>c.trim())) continue;
+
+    const numPart = rawId.replace(/[^0-9]/g,'');
+    const id = numPart ? `RK-${numPart.padStart(3,'0')}` : `RK-${String(counter).padStart(3,'0')}`;
+    counter++;
+
+    const rawStatus = g(C.status);
+    const status = STATUS_MAP_IMPORT[rawStatus.toLowerCase()] || rawStatus || 'New';
+    const rawVal  = g(C.value).replace(/[^0-9.]/g,'');
+
+    leads.push({
+      id, orig_id: rawId,
+      company_name:     g(C.company)   || g(C.contact),
+      contact_person:   g(C.contact),
+      phone:            g(C.phone),
+      email:            g(C.email),
+      city_location:    g(C.city),
+      industry:         g(C.industry),
+      product_interest: g(C.product),
+      lead_source:      g(C.source),
+      lead_status:      status,
+      estimated_value:  rawVal ? parseFloat(rawVal) : 0,
+      last_contact:     normDate(g(C.last)),
+      follow_up_date:   normDate(g(C.followup)),
+      notes:            g(C.notes),
+      created_at:       new Date().toISOString()
+    });
+  }
+  return leads;
+}
+
+async function syncFromSheets() {
+  const urlVal = document.getElementById('sheets-url').value.trim();
+  const id     = sheetIdFromUrl(urlVal) || SHEET_ID;
+  const btn    = document.getElementById('sync-btn');
+  const pill   = document.getElementById('sync-pill');
+  const log    = document.getElementById('sync-log');
+
+  btn.disabled = true;
+  btn.textContent = 'Syncing…';
+  pill.textContent = 'Syncing…';
+  log.textContent  = '';
+
+  const csvUrl  = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv`;
+  const proxies = [
+    csvUrl,
+    `https://api.allorigins.win/get?url=${encodeURIComponent(csvUrl)}`,
+    `https://corsproxy.io/?${encodeURIComponent(csvUrl)}`
+  ];
+
+  let csvText = null;
+  for (const u of proxies) {
+    try {
+      const resp = await fetch(u, {signal: AbortSignal.timeout(9000)});
+      let text = await resp.text();
+      // allorigins wraps in JSON
+      if (u.includes('allorigins')) {
+        try { text = JSON.parse(text).contents; } catch {}
+      }
+      if (text && text.includes('Lead ID') || text.includes('Company')) {
+        csvText = text; break;
+      }
+    } catch {}
+  }
+
+  btn.disabled   = false;
+  btn.textContent = '↻ Sync Now';
+
+  if (!csvText) {
+    pill.textContent = 'Failed';
+    pill.style.cssText = 'display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-size:.76rem;font-weight:700;background:rgba(122,45,36,.12);color:#7a2d24;';
+    log.textContent = 'Could not reach sheet. Check URL or share settings.';
+    toast('Sync failed — sheet may not be publicly accessible.','err');
+    return;
+  }
+
+  const leads = parseSheetCSV(csvText);
+  if (!leads.length) { toast('No data rows found in sheet.','err'); return; }
+
+  const existing  = getLeads();
+  const idMap     = new Map(existing.map(l=>[l.id, l]));
+  let added=0, updated=0;
+  leads.forEach(l => {
+    if (idMap.has(l.id)) { idMap.set(l.id, {...idMap.get(l.id), ...l}); updated++; }
+    else { idMap.set(l.id, l); added++; }
+  });
+
+  putLeads([...idMap.values()]);
+  render();
+
+  const now = new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+  pill.textContent = `Synced ${now}`;
+  pill.style.cssText = 'display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-size:.76rem;font-weight:700;background:rgba(55,99,59,.14);color:#29502c;';
+  log.textContent = `${added} added · ${updated} updated · last sync ${now}`;
+  toast(`Synced from Google Sheets — ${added} added, ${updated} updated.`, 'ok');
+}
+
 /* ── Keyboard ────────────────────────────────────────────────── */
 document.addEventListener('keydown', e => {
   if (e.key==='Escape') closeModal();
 });
 
-/* ── Boot ────────────────────────────────────────────────────── */
-render();
+/* ── Boot — load seed data on first visit ────────────────────── */
+(function boot() {
+  if (!localStorage.getItem(STORAGE_KEY)) {
+    putLeads(SEED_LEADS);
+  }
+  render();
+})();
 </script>
 </body>
 </html>
